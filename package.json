@@ -1,0 +1,14 @@
+{
+  "name": "mens-spa-chaos",
+  "version": "1.0.0",
+  "description": "MEN'S SPA CHAOS - 最大4人協力型・リアルタイム店舗経営シミュレーション",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
