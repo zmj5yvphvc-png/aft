@@ -2243,13 +2243,19 @@ function nextDay(g) {
 }
 
 // ---------------------------------------------------------------- コマンド (UI操作)
+// 営業中の経営メニューは、受付のPCの近くに立っている時だけ（経営モード）
+function atPC(g, slot) {
+  const p = g.players.find(x => x.slot === slot); if (!p || p.car) return false;
+  return g.stations.some(s => s.type === 'pc' && Math.hypot(s.x + 0.5 - p.x, s.z + 0.5 - p.z) < 1.9);
+}
 function command(g, slot, cmd) {
   const p = g.players.find(x => x.slot === slot);
   if (!cmd || !cmd.c) return null;
   // 経営メニューは開店前と閉店後だけ（営業中は体を動かす。発注はPCで）。挑戦モードは店をいじれない
   const MGMT = ['buy', 'mv', 'sell', 'price', 'expand'];
-  if (MGMT.includes(cmd.c) && (g.challenge || g.phase === 'open' || g.phase === 'closing')) return g.challenge ? '挑戦モードでは店の模様替えはできません' : '営業中は経営メニューは使えません';
-  if (cmd.c === 'order' && slot >= 0 && (g.phase === 'open' || g.phase === 'closing')) return '営業中の発注は受付のPCでどうぞ';
+  const busy = g.phase === 'open' || g.phase === 'closing';
+  if (MGMT.includes(cmd.c) && (g.challenge || (busy && !atPC(g, slot)))) return g.challenge ? '挑戦モードでは店の模様替えはできません' : '営業中は受付のPCの前で使えます';
+  if (cmd.c === 'order' && slot >= 0 && busy && !atPC(g, slot)) return '営業中の発注は受付のPCでどうぞ';
   switch (cmd.c) {
     case 'start':
       openShop(g);
@@ -2421,7 +2427,7 @@ const MSC = {
   PICKUP_POINTS, CAR_SPOTS, DAY_MIN, LAST_ENTRY, P_SPEED, RESERVED_TILES,
   createGame, step, command, addPlayer, setConnected, serialize, snapshot, load,
   buildGrid, grid, walkable, carWalkable, moveWithCollision, blockedCircle, fpOf, placementRect, canPlace,
-  cands, bestCand, throwPlan, GIMMICKS, CH_LAYOUTS, SWAP_ROOMS, zonesOf, realLeft, rateOf, walkStep, DASH, isSlippery, TOWEL_ORDER, dayAwards, PARTY, partySize, freeChar, setChar, timeOfDay, NIGHT_MULT, supplyTotal, staffCap, bedCount, cleanliness, clockText, yen, actorByKey,
+  cands, bestCand, throwPlan, atPC, GIMMICKS, CH_LAYOUTS, SWAP_ROOMS, zonesOf, realLeft, rateOf, walkStep, DASH, isSlippery, TOWEL_ORDER, dayAwards, PARTY, partySize, freeChar, setChar, timeOfDay, NIGHT_MULT, supplyTotal, staffCap, bedCount, cleanliness, clockText, yen, actorByKey,
   stationsOf, deskQueue, zoneAt, idx,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = MSC;
