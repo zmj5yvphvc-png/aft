@@ -10,9 +10,9 @@
 const W = 36, H = 24;
 const STREET_Z = 20;            // z>=20 は道路
 const CLOCK_RATE = 2;           // ゲーム内分 / 実秒
-const DAY_MIN = 720;            // 12:00 → 24:00
-const OPEN_HOUR = 12;
-const LAST_ENTRY = 680;         // 23:20 以降は飛び込み無し
+const DAY_MIN = 720;            // 13:00 → 25:00（深夜1時）
+const OPEN_HOUR = 13;
+const LAST_ENTRY = 680;         // 24:20 以降は飛び込み無し
 const TREAT_RATE = 0.4;         // コース1分あたりの実秒
 const RANGE = 0.8;              // 作業できる距離
 const P_SPEED = 4.3;
@@ -35,7 +35,7 @@ const ZONES = [
   { id: 'R', name: '待合室', x0: 7, z0: 12, x1: 10, z1: 18, stage: 2, kind: 'wait' },
   { id: 'L', name: '受付ロビー', x0: 12, z0: 12, x1: 20, z1: 18, stage: 1, kind: 'lobby' },
   { id: 'S', name: '浴室・トイレ', x0: 22, z0: 12, x1: 25, z1: 18, stage: 2, kind: 'bath' },
-  { id: 'F', name: 'スタッフルーム', x0: 27, z0: 12, x1: 30, z1: 18, stage: 3, kind: 'staff' },
+  { id: 'F', name: '休憩ラウンジ', x0: 27, z0: 12, x1: 30, z1: 18, stage: 3, kind: 'staff' },
   { id: 'G', name: '送迎ガレージ', x0: 32, z0: 12, x1: 34, z1: 18, stage: 3, kind: 'garage' },
 ];
 // [x, z, 解放段階]
@@ -68,7 +68,7 @@ const STAGES = [
   null,
   { name: '小規模店舗', cost: 0, rep: 0, rent: 8000 },
   { name: '中規模店舗', cost: 120000, rep: 2.6, rent: 20000, desc: '施術室2・浴室・洗濯室・待合室を増設。プレミアムコース、指名客・クレーマーが来店。' },
-  { name: '大型店舗', cost: 320000, rep: 3.0, rent: 42000, desc: '施術室3・4・大型受付・スタッフルーム・送迎ガレージ。VIP客が来店。' },
+  { name: '大型店舗', cost: 320000, rep: 3.0, rent: 42000, desc: '施術室3・4・大型受付・休憩ラウンジ・送迎ガレージ。VIP客が来店。' },
   { name: '高級大型店', cost: 750000, rep: 3.5, rent: 80000, desc: 'VIPルーム・高級ラウンジ・高級内装。VIPロイヤルコース解放、送迎車1台プレゼント。' },
 ];
 
@@ -85,16 +85,17 @@ const ST = {
   dryer: { name: '乾燥機', w: 1, h: 1, price: 22000, upkeep: 900, buy: true, move: true, cap: 6, desc: '洗濯済みの濡れタオルを乾かす。洗濯が速くなる' },
   supply: { name: '備品収納棚', w: 1, h: 1, price: 7000, upkeep: 200, buy: true, move: true, cap: 12, desc: 'オイルなどの備品を保管。施術1回で1個使う' },
   lamp: { name: '高級照明', w: 1, h: 1, price: 12000, upkeep: 400, buy: true, move: true, desc: '同じ部屋の施術の満足度UP・待ち客のイライラ軽減' },
-  locker: { name: 'スタッフロッカー', w: 1, h: 1, price: 9000, upkeep: 200, buy: true, move: true, desc: '雇えるスタッフ数+2' },
+  locker: { name: 'スタッフロッカー', w: 1, h: 1, price: 9000, upkeep: 200, buy: false, move: true, desc: '（旧データ用）' },
   bin: { name: 'ゴミ箱', w: 1, h: 1, price: 3000, upkeep: 0, buy: true, move: true, cap: 4, desc: '施術後のゴミが溜まる。満杯だと満足度DOWN' },
   basket: { name: 'ランドリーかご', w: 1, h: 1, price: 4000, upkeep: 0, buy: true, move: true, cap: 12, desc: '汚れタオルの一時置き場' },
   dumpster: { name: 'ゴミ集積所', w: 1, h: 1 },
+  counter: { name: '仕切りカウンター', w: 1, h: 1 },
   shower: { name: 'シャワー', w: 1, h: 1 },
   toilet: { name: 'トイレ', w: 1, h: 1 },
   plant: { name: '観葉植物', w: 1, h: 1, price: 2500, upkeep: 0, buy: true, move: true, desc: '飾り。お店の雰囲気が少し良くなる' },
 };
 const CAR_DEF = { name: '送迎車', price: 60000, upkeep: 2500, desc: '駅・ホテルからお客様を送迎する' };
-const BUY_LIST = ['bed', 'sofa', 'shelf', 'washer', 'dryer', 'supply', 'pc', 'lamp', 'locker', 'bin', 'basket', 'plant', 'car'];
+const BUY_LIST = ['bed', 'sofa', 'shelf', 'washer', 'dryer', 'supply', 'pc', 'lamp', 'bin', 'basket', 'plant', 'car'];
 
 const COURSES = [
   { id: 'c60', name: 'スタンダード60分', price: 8000, min: 60, stage: 1 },
@@ -117,10 +118,10 @@ const CTYPES = {
   claimer: { name: 'クレーマー', pat: 0.8, budget: [9000, 18000], tip: 0 },
 };
 const CHARS = [
-  { name: 'コウ', hair: '#2c2531', style: 'spiky', color: '#ff5a6e' },
-  { name: 'ケイ', hair: '#dcb37c', style: 'blond', color: '#3fa9ff' },
-  { name: 'リク', hair: '#54363f', style: 'ahoge', color: '#ffc531' },
-  { name: 'ジン', hair: '#24212b', style: 'short', color: '#4ade80' },
+  { name: 'きょうや', hair: '#2c2531', style: 'spiky', color: '#ff5a6e' },
+  { name: 'うる', hair: '#dcb37c', style: 'blond', color: '#3fa9ff' },
+  { name: 'りょうせい', hair: '#9a9aa4', style: 'ahoge', color: '#ffc531' },
+  { name: 'かいな', hair: '#a2826a', style: 'short', color: '#4ade80' },
 ];
 const ROLES = { auto: 'おまかせ', rec: '受付・会計', ther: 'セラピスト', clean: '清掃', laundry: '洗濯', drive: '送迎' };
 const SURNAMES = ['田中', '佐藤', '鈴木', '高橋', '伊藤', '渡辺', '山本', '中村', '小林', '加藤', '吉田', '山田', '佐々木', '松本', '井上', '木村', '林', '清水', '斎藤', '森', '池田', '橋本', '石川', '前田'];
@@ -145,6 +146,19 @@ function clockText(min) {
   const m = Math.floor(min);
   const h = OPEN_HOUR + Math.floor(m / 60);
   return String(h).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+// 朝・昼・夕方・夜（準備中＝朝、閉店後＝深夜）
+const NIGHT_MULT = 1.15;
+function rateOf(g) { return g.challenge ? 3 : CLOCK_RATE; } // 挑戦モードは1日＝4分
+function realLeft(g) { return g.phase === 'open' ? Math.max(0, (DAY_MIN - g.clock) / rateOf(g)) : null; }
+const TOWEL_ORDER = { n: 6, price: 2400 }; // タオルの追加購入（6枚）        // 19時以降のお会計はナイト料金
+function timeOfDay(g) {
+  if (g.phase === 'prep') return { k: 'morning', name: '朝', icon: '🌅', h: 9.5 };
+  if (g.phase === 'closing' || g.phase === 'result') return { k: 'late', name: '深夜', icon: '🌙', h: 25.5 };
+  const h = OPEN_HOUR + g.clock / 60;
+  if (h < 16.5) return { k: 'day', name: '昼', icon: '☀️', h };
+  if (h < 19) return { k: 'evening', name: '夕方', icon: '🌇', h };
+  return { k: 'night', name: '夜', icon: '🌙', h };
 }
 function nid(g) { return ++g.nextId; }
 function log(g, msg, kind) {
@@ -376,34 +390,41 @@ function addStageStations(g, stage) {
   const S = (type, x, z, rot, ex) => {
     if (!tilesFree(g, type, x, z, rot) || !canPlace(g, type, x, z, rot)) {
       const zi = zoneAt(x, z); const zn = ZONES[zi];
-      let found = null;
-      if (zn) for (let tz = zn.z0; tz <= zn.z1 && !found; tz++) for (let tx = zn.x0; tx <= zn.x1 && !found; tx++) {
-        if (tilesFree(g, type, tx, tz, rot) && canPlace(g, type, tx, tz, rot)) found = { x: tx, z: tz };
+      let found = null, best = 1e9; // 置けないときは、希望の場所にいちばん近い置ける場所へ
+      if (zn) for (let tz = zn.z0; tz <= zn.z1; tz++) for (let tx = zn.x0; tx <= zn.x1; tx++) {
+        const d = Math.hypot(tx - x, tz - z);
+        if (d < best && tilesFree(g, type, tx, tz, rot) && canPlace(g, type, tx, tz, rot)) { found = { x: tx, z: tz }; best = d; }
       }
       if (!found) return null;
       x = found.x; z = found.z;
     }
     return newStation(g, type, x, z, rot, ex);
   };
+  // 部屋ごとに「見せる配置」：ベッドは頭を奥の壁へ、左右に照明や植物で対称に。受付は1本のカウンターに揃え、入口からの導線を空ける
   if (stage === 1) {
+    // 受付ロビー：左に電話・受付・PCの一列、右にレジ。中央は入口からの通り道、手前にソファ
     S('phone', 12, 13); S('desk', 13, 13); S('pc', 15, 13); S('register', 18, 13);
-    S('sofa', 19, 16); S('plant', 20, 18); S('plant', 20, 12); S('plant', 12, 18);
-    S('bed', 13, 3); S('bin', 15, 1); S('lamp', 12, 1);
-    S('shelf', 17, 1); S('washer', 19, 1); S('supply', 20, 1); S('basket', 17, 5); S('dumpster', 20, 6);
+    S('sofa', 19, 16); S('plant', 12, 18); S('plant', 20, 18); S('plant', 20, 12); S('plant', 12, 12);
+    // 施術室1：ベッドは奥の壁に頭、左に照明・右に植物
+    S('lamp', 12, 1); S('bed', 13, 1); S('plant', 15, 1); S('bin', 12, 6);
+    // バックヤード：奥の壁にタオル棚・備品棚・洗濯機、手前にかごとゴミ置き場
+    S('shelf', 17, 1); S('supply', 18, 1); S('washer', 20, 1); S('basket', 20, 4); S('dumpster', 17, 6);
   } else if (stage === 2) {
-    S('bed', 23, 3); S('bin', 25, 1);
-    S('washer', 27, 1); S('dryer', 29, 1); S('basket', 27, 6); S('shelf', 30, 6);
-    S('shower', 22, 13); S('shower', 22, 15); S('toilet', 25, 13); S('plant', 25, 18);
-    S('sofa', 7, 12); S('sofa', 7, 18); S('plant', 10, 15);
+    S('plant', 22, 1); S('bed', 23, 1); S('plant', 25, 1); S('bin', 25, 6);
+    S('washer', 27, 1); S('dryer', 28, 1); S('shelf', 30, 1); S('basket', 27, 6);
+    S('shower', 22, 13); S('shower', 22, 16); S('toilet', 25, 13); S('plant', 25, 18); S('plant', 22, 18);
+    // 待合室：左の壁にソファを2つ（入口の方を向く）、四隅に植物
+    S('sofa', 7, 12, 1); S('sofa', 7, 17, 1); S('plant', 10, 12); S('plant', 10, 18);
   } else if (stage === 3) {
-    S('bed', 8, 3); S('bin', 10, 1);
-    S('bed', 33, 3); S('bin', 32, 1);
-    S('locker', 30, 13); S('locker', 30, 14); S('sofa', 27, 17); S('shelf', 27, 12);
+    S('plant', 7, 1); S('bed', 8, 1); S('plant', 10, 1); S('bin', 10, 6);
+    S('plant', 32, 1); S('bed', 33, 1); S('bin', 34, 6);
+    S('shelf', 27, 12); S('plant', 30, 12); S('sofa', 28, 14); S('sofa', 28, 17); S('plant', 30, 18);
     S('washer', 30, 3); S('dryer', 30, 4);
   } else if (stage === 4) {
-    S('bed', 3, 3, 0, { lux: true }); S('lamp', 1, 1); S('lamp', 5, 1); S('bin', 1, 7);
-    S('sofa', 1, 13, 0, { lux: true }); S('sofa', 1, 17, 0, { lux: true }); S('lamp', 5, 12); S('lamp', 5, 18);
-    S('lamp', 12, 12);
+    // VIPルーム：大きなベッドを中央に、左右に照明と植物で対称
+    S('plant', 1, 1); S('lamp', 2, 1); S('bed', 3, 1, 0, { lux: true }); S('lamp', 4, 1); S('plant', 5, 1); S('bin', 1, 7);
+    S('sofa', 1, 13, 1, { lux: true }); S('sofa', 1, 16, 1, { lux: true }); S('lamp', 5, 12); S('lamp', 5, 18); S('plant', 1, 12); S('plant', 1, 18);
+    S('lamp', 19, 12);
     addCar(g, true);
   }
 }
@@ -444,8 +465,8 @@ function createGame(opts) {
     log: [], fx: [], banner: null, result: null,
     evT: 50, spawnAcc: 0, dirtAcc: 0, bigDesk: false, luxLobby: false,
   };
-  addStageStations(g, 1);
-  addCar(g, true);
+  if (opts.challenge) setupChallenge(g, opts.layout, opts.perm);
+  else { addStageStations(g, 1); addCar(g, true); }
   const n = opts.players == null ? 1 : opts.players;
   for (let i = 0; i < n; i++) g.players.push(makePlayer(i, opts.names && opts.names[i]));
   newDayInit(g);
@@ -453,13 +474,164 @@ function createGame(opts) {
     const c = makeCandidate(g); c.name = 'ハル'; c.skills = { rec: 3, ther: 3, clean: 3, speed: 3, drive: 3 }; c.best = 'clean'; c.salary = 6000;
     g.candidates.unshift(c); hire(g, 0); g.log = [];
   }
-  log(g, '開店準備中。準備ができたら「営業開始」！', 'info');
+  log(g, g.challenge ? '挑戦モード：4分間でどれだけ稼げるか！' : '開店準備中。準備ができたら「営業を始める」', 'info');
   return g;
 }
+// ---- 挑戦モード：1回4分・星3つ。内装（床の色・家具の配置）と仕掛けは毎回ランダム
+const GIMMICKS = { counters: '仕切りカウンター（物は投げて渡そう）', slippery: '濡れた床（滑る・物を落とす）', steam: '湯気（ときどき部屋が見えにくい）', blackout: '停電（ときどき真っ暗）' };
+// 挑戦モードの配置（2段階目の店）。[種類, x, z, 向き, タオル数]
+const CH_LAYOUTS = [
+  { name: 'クラシック', st: [
+    ['lamp', 12, 1], ['bed', 13, 1], ['plant', 15, 1], ['bin', 12, 6],
+    ['shelf', 17, 1, 0, 6], ['supply', 18, 1], ['washer', 20, 1], ['basket', 20, 4], ['dumpster', 17, 6],
+    ['plant', 22, 1], ['bed', 23, 1], ['plant', 25, 1], ['bin', 25, 6],
+    ['washer', 27, 1], ['dryer', 28, 1], ['shelf', 30, 1, 0, 4], ['basket', 27, 6],
+    ['shower', 22, 13], ['shower', 22, 16], ['toilet', 25, 13], ['plant', 25, 18],
+    ['sofa', 7, 12, 1], ['sofa', 7, 17, 1], ['plant', 10, 12], ['plant', 10, 18],
+    ['sofa', 19, 16], ['plant', 12, 18], ['plant', 20, 18], ['plant', 20, 12], ['plant', 12, 12]],
+    counters: [[16, 9], [17, 9], [21, 10], [22, 10], [26, 9], [27, 9]], wet: [[14, 10], [19, 10], [24, 9], [18, 4], [15, 15]] },
+  { name: 'ミラー', st: [
+    ['plant', 12, 1], ['lamp', 14, 1], ['bed', 15, 1], ['bin', 15, 6],
+    ['washer', 17, 1], ['supply', 19, 1], ['shelf', 20, 1, 0, 6], ['basket', 17, 4], ['dumpster', 20, 6],
+    ['bed', 22, 1], ['lamp', 23, 1], ['plant', 25, 1], ['bin', 22, 6],
+    ['shelf', 27, 1, 0, 4], ['washer', 29, 1], ['dryer', 30, 1], ['basket', 30, 6],
+    ['shower', 25, 13], ['shower', 25, 16], ['toilet', 22, 13], ['plant', 22, 18],
+    ['sofa', 9, 12], ['sofa', 9, 18], ['plant', 7, 12], ['plant', 7, 18],
+    ['sofa', 19, 15, 1], ['plant', 12, 18], ['plant', 20, 18], ['plant', 12, 12], ['plant', 20, 12]],
+    counters: [[12, 10], [13, 10], [20, 9], [21, 9], [25, 10], [26, 10], [30, 9]], wet: [[16, 10], [22, 9], [27, 10], [23, 5], [17, 16]] },
+  { name: 'センター', st: [
+    ['bed', 13, 3, 1], ['lamp', 12, 1], ['plant', 15, 1], ['plant', 12, 6], ['bin', 15, 6],
+    ['shelf', 17, 1, 0, 6], ['supply', 18, 1], ['washer', 20, 1], ['basket', 20, 3], ['dumpster', 17, 6],
+    ['bed', 23, 3, 1], ['lamp', 25, 1], ['plant', 22, 1], ['plant', 25, 6], ['bin', 22, 6],
+    ['washer', 27, 3], ['dryer', 27, 4], ['shelf', 30, 1, 0, 4], ['basket', 30, 6],
+    ['shower', 22, 13], ['shower', 25, 13], ['toilet', 25, 17], ['plant', 22, 18],
+    ['sofa', 7, 14, 1], ['sofa', 9, 12], ['plant', 10, 18], ['plant', 7, 18],
+    ['sofa', 19, 15, 1], ['plant', 12, 18], ['plant', 20, 18], ['plant', 20, 12]],
+    counters: [[15, 9], [15, 10], [19, 10], [25, 9], [26, 9], [27, 9], [30, 10]], wet: [[13, 9], [21, 10], [28, 10], [29, 3], [16, 14]] },
+  { name: 'コーナー', st: [
+    ['bed', 12, 1], ['lamp', 13, 1], ['plant', 15, 1], ['plant', 12, 6], ['bin', 15, 4],
+    ['dumpster', 17, 1], ['shelf', 20, 1, 0, 6], ['supply', 20, 2], ['washer', 17, 4], ['basket', 17, 6],
+    ['plant', 22, 1], ['lamp', 24, 1], ['bed', 25, 1], ['bin', 22, 4], ['plant', 25, 6],
+    ['washer', 30, 1], ['dryer', 30, 2], ['shelf', 27, 1, 0, 4], ['basket', 30, 6],
+    ['toilet', 22, 13], ['shower', 25, 13], ['shower', 25, 16], ['plant', 22, 18],
+    ['sofa', 7, 12, 1], ['sofa', 9, 18], ['plant', 10, 12], ['plant', 7, 18],
+    ['sofa', 19, 16], ['plant', 12, 18], ['plant', 20, 18], ['plant', 20, 12], ['plant', 12, 12]],
+    counters: [[17, 9], [17, 10], [22, 9], [26, 10], [27, 10], [30, 9]], wet: [[15, 9], [20, 10], [24, 10], [19, 5], [24, 15]] },
+  { name: 'ロング', st: [
+    ['plant', 12, 1], ['bed', 13, 1], ['bed', 15, 4], ['lamp', 15, 1], ['bin', 12, 6],
+    ['shelf', 17, 1, 0, 6], ['supply', 20, 1], ['basket', 20, 6], ['dumpster', 17, 6],
+    ['plant', 22, 1], ['lamp', 25, 1], ['bin', 25, 6], ['plant', 22, 6],
+    ['washer', 27, 1], ['washer', 30, 1], ['dryer', 28, 1], ['dryer', 29, 1], ['shelf', 30, 4, 0, 4], ['basket', 27, 6],
+    ['shower', 22, 13], ['shower', 22, 16], ['toilet', 25, 13], ['toilet', 25, 17],
+    ['sofa', 7, 12, 1], ['sofa', 7, 17, 1], ['plant', 10, 12], ['plant', 10, 18],
+    ['sofa', 19, 16], ['plant', 12, 18], ['plant', 20, 18], ['plant', 20, 12], ['plant', 12, 12]],
+    counters: [[14, 9], [18, 9], [22, 10], [23, 10], [27, 9], [29, 10]], wet: [[16, 10], [21, 9], [26, 10], [13, 5], [16, 16]] },
+];
+// 上の4部屋（同じ大きさ・同じ扉の位置）は役割を入れ替えられる
+const SWAP_ROOMS = ['T', 'B', 'U', 'WL'];
+function zoneView(g, zn) {
+  const r = g.roomRole && g.roomRole[zn.id];
+  if (!r || r === zn.id) return zn;
+  const src = ZONES.find(z => z.id === r);
+  return Object.assign({}, zn, { kind: src.kind, name: g.roomName[zn.id] || src.name });
+}
+function zonesOf(g) { return g.roomRole ? ZONES.map(z => zoneView(g, z)) : ZONES; }
+function setupChallenge(g, layout, perm) {
+  g.challenge = true; g.stage = 2; g.cash = 999999; g.rep = 3.2;
+  g.stations = []; g.cars = []; g.spots = []; g.items = [];
+  g.theme = Math.floor(Math.random() * 4);
+  g.layoutVer++; g._grid = null;
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const put = (type, zid, rot, ex, tries = 60) => {
+    const zn = ZONES.find(z => z.id === zid);
+    for (let k = 0; k < tries; k++) {
+      const x = R(zn.x0, zn.x1), z = R(zn.z0, zn.z1);
+      if (tilesFree(g, type, x, z, rot || 0) && canPlace(g, type, x, z, rot || 0)) return newStation(g, type, x, z, rot || 0, ex);
+    }
+    return null;
+  };
+  // 受付まわりは並び列のために固定
+  newStation(g, 'phone', 12, 13); newStation(g, 'desk', 13, 13); newStation(g, 'pc', 15, 13); newStation(g, 'register', 18, 13);
+  g.layoutVer++; g._grid = null;
+  // 5通りの決まった配置から1つ（ランダム配置だと散らかって見えるため）
+  const L = CH_LAYOUTS[g.layoutId = layout != null ? layout : Math.floor(Math.random() * CH_LAYOUTS.length)];
+  // 部屋の入れ替え：roles[i] = i番目の位置に来る部屋（元の役割）
+  const roles = perm ? perm.slice() : SWAP_ROOMS.slice();
+  if (!perm) for (let i = roles.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [roles[i], roles[j]] = [roles[j], roles[i]]; }
+  g.roomRole = {}; g.roomName = {};
+  let tn = 0;
+  SWAP_ROOMS.forEach((slot, i) => { g.roomRole[slot] = roles[i]; const src = ZONES.find(z => z.id === roles[i]); g.roomName[slot] = src.kind === 'treat' ? '施術室' + (++tn) : src.name; });
+  const moveX = (x, z) => { // 元の部屋の家具を、その部屋が移った先へ
+    if (z > 7) return x;
+    const from = ZONES.find(zn => SWAP_ROOMS.includes(zn.id) && x >= zn.x0 && x <= zn.x1); if (!from) return x;
+    const to = ZONES.find(zn => zn.id === SWAP_ROOMS[roles.indexOf(from.id)]);
+    return x - from.x0 + to.x0;
+  };
+  g.wetSpots = L.wet.map(([x, z]) => [moveX(x, z), z]);
+  for (const [type, x0, z, rot, n] of L.st) {
+    const x = moveX(x0, z);
+    const r = rot || 0;
+    if (tilesFree(g, type, x, z, r) && canPlace(g, type, x, z, r)) { newStation(g, type, x, z, r, n != null ? { n } : undefined); g.layoutVer++; g._grid = null; }
+  }
+  // 仕掛けを2つ選ぶ
+  const keys = Object.keys(GIMMICKS);
+  g.gimmicks = [];
+  while (g.gimmicks.length < 2) { const k = keys[Math.floor(Math.random() * keys.length)]; if (!g.gimmicks.includes(k)) g.gimmicks.push(k); }
+  if (g.gimmicks.includes('counters')) { // 仕切り：遠回りさせるが、部屋がつながらなくなる置き方はしない
+    for (const [x, z] of L.counters) {
+      if (!tilesFree(g, 'counter', x, z, 0)) continue;
+      const before = reachCount(g);
+      const st = newStation(g, 'counter', x, z, 0); g.layoutVer++; g._grid = null;
+      if (reachCount(g) !== before - 1) { g.stations = g.stations.filter(o => o !== st); g.layoutVer++; g._grid = null; }
+    }
+  }
+  g.gimT = 25;
+}
+function reachCount(g) { // 入口から歩いて行けるマスの数
+  const gr = grid(g), seen = new Uint8Array(W * H), q = [[16, 18]]; seen[idx(16, 18)] = 1; let n = 0;
+  while (q.length) {
+    const [x, z] = q.pop(); n++;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= W || nz >= 20) continue; const i = idx(nx, nz); if (!seen[i] && walkable(gr, nx, nz)) { seen[i] = 1; q.push([nx, nz]); } }
+  }
+  return n;
+}
+function resetChallenge(g) { // 同じメンバーで、新しい内装でもう1回
+  const players = g.players, mode = g.mode;
+  const ng = createGame({ challenge: true, players: 0, mode });
+  for (const k of Object.keys(g)) delete g[k];
+  Object.assign(g, ng);
+  g.players = players;
+  for (const p of g.players) { p.carry = null; p.act = null; p.place = null; p.mv = false; p.car = 0; p.x = 14.5 + p.slot; p.z = 12.5; p.ready = false; }
+  newDayInit(g);
+}
+// 人数で難しさを変える（2人を基準）：お客さんの来る量・電話/ネット予約・売上目標
+const PARTY = { 1: { crowd: 0.7, call: 0.75, goal: 0.72 }, 2: { crowd: 1, call: 1, goal: 1 }, 3: { crowd: 1.25, call: 1.15, goal: 1.24 }, 4: { crowd: 1.48, call: 1.3, goal: 1.45 } };
+function partySize(g) { return Math.max(1, Math.min(4, g.players.filter(p => p.conn).length)); }
+function party(g) { return PARTY[partySize(g)]; }
+function updateGoal(g) {
+  if (g.baseGoal == null) g.baseGoal = g.goal;
+  g.goal = Math.round(g.baseGoal * party(g).goal / 1000) * 1000;
+}
+// 全員の「準備OK」がそろったら開店
+function openShop(g) {
+  if (g.phase !== 'prep') return;
+  updateGoal(g);
+  g.phase = 'open'; g.tod = 'day';
+  for (const p of g.players) p.ready = false;
+  const n = partySize(g);
+  log(g, `🔔 営業開始！ ${n}人で営業（目標 ${yen(g.goal)}）`, 'good');
+}
+function checkReady(g) {
+  const on = g.players.filter(p => p.conn);
+  if (on.length && on.every(p => p.ready)) openShop(g);
+}
 function newDayInit(g) {
-  g.goal = Math.round((22000 + (g.day - 1) * 5000 + (g.stage - 1) * 35000) / 1000) * 1000;
+  g.baseGoal = g.challenge ? 46000 : Math.round((22000 + (g.day - 1) * 5000 + (g.stage - 1) * 35000) / 1000) * 1000;
+  g.goal = g.baseGoal;
+  for (const p of g.players || []) p.ready = false;
   g.sales = 0; g.exp = 0; g.expD = {};
   g.stats = { visitors: 0, served: 0, lost: 0, complaints: 0, sats: [] };
+  g.pstats = {};
   g.clock = 0; g.phase = 'prep'; g.result = null; g.banner = null;
   g.reservations = []; g.calls = []; g.inbox = [];
   g.evT = rnd(40, 60); g.spawnAcc = 0;
@@ -616,7 +788,8 @@ function assignSeat(g, c) {
   c.seat = { sid: 0, k: 0, x: 16.5, z: 17.5, sit: false };
 }
 function customerLeave(g, c, angry, why) {
-  c.st = 'leave'; c.path = null; c.seat = null; c.angry = !!angry;
+  const canRant = angry && !c.ranted && !['treat', 'car', 'pwait', 'follow'].includes(c.st) && stationsOf(g, 'desk').length;
+  c.st = canRant ? 'toRant' : 'leave'; c.path = null; c.seat = null; c.angry = !!angry; if (canRant) { c.ranted = true; c.rantT = 2.8; }
   if (c.leader) { const a = actorByKey(g, c.leader); if (a && a.carry && a.carry.t === 'guest') a.carry = null; c.leader = null; }
   if (angry) {
     g.stats.lost++;
@@ -630,6 +803,47 @@ function customerLeave(g, c, angry, why) {
 }
 function exitPoint(c) { return c.x < 18 ? STREET_SPAWNS[0] : STREET_SPAWNS[1]; }
 
+function updateMishaps(g, dt) {
+  for (const b of g.stations) {
+    if (b.type === 'basket') {
+      if (b.n >= ST.basket.cap) b.fullT = (b.fullT || 0) + dt; else b.fullT = 0;
+      if (b.fullT > 10) {
+        b.fullT = 0; b.n -= 4;
+        for (let i = 0; i < 2 && g.items.length <= 30; i++) g.items.push({ id: nid(g), t: 'dirty', n: 2, x: b.x + 0.5 + (i ? 0.7 : -0.7), z: b.z + 1.2 });
+        fx(g, b.x + 0.5, b.z + 0.5, 'タオルの山が崩れた！', '#e9a283'); log(g, '🧺 かごがあふれてタオルの山が崩れた！', 'bad'); g.sfxEv = (g.sfxEv || 0) + 1;
+      }
+    }
+  }
+  if (g.blackout > 0) { g.blackout -= dt; if (g.blackout <= 0) { g.blackout = 0; log(g, '💡 電気が戻った', 'good'); } }
+  if (g.steam && g.steam.t > 0) { g.steam.t -= dt; if (g.steam.t <= 0) g.steam = null; }
+  // 濡れた床：営業中に、配置ごとに決まった場所がときどき濡れる（モップで拭ける）
+  if (g.challenge && g.phase === 'open' && g.gimmicks && g.gimmicks.includes('slippery')) {
+    g.wetT = (g.wetT == null ? 12 : g.wetT) - dt;
+    if (g.wetT <= 0) {
+      g.wetT = 14 + Math.random() * 10;
+      const gr = grid(g);
+      const free = (g.wetSpots || []).filter(([x, z]) => walkable(gr, x, z) && !g.spots.some(s => Math.floor(s.x) === x && Math.floor(s.z) === z));
+      if (free.length && g.spots.filter(s => s.t === 'wet').length < 3) { const [x, z] = pick(free); g.spots.push({ id: nid(g), t: 'wet', x: x + 0.5, z: z + 0.5 }); fx(g, x + 0.5, z + 0.5, '床が濡れた！', '#7fb3d1'); }
+    }
+  }
+  // 挑戦モードの仕掛け（停電・湯気）を時々起こす
+  if (g.challenge && g.phase === 'open' && g.gimmicks) {
+    g.gimT = (g.gimT == null ? 25 : g.gimT) - dt;
+    if (g.gimT <= 0) {
+      g.gimT = 38 + Math.random() * 20;
+      const opts = g.gimmicks.filter(k => k === 'blackout' || k === 'steam');
+      if (opts.length) triggerGimmick(g, pick(opts));
+    }
+  }
+}
+function triggerGimmick(g, k) {
+  if (k === 'blackout') { g.blackout = 16; banner(g, '停電！', 'しばらく真っ暗。作業も少し遅くなる'); }
+  if (k === 'steam') {
+    const zs = zonesOf(g).filter(z => z.stage <= g.stage && z.kind !== 'corr');
+    const zn = pick(zs); g.steam = { zone: zn.id, t: 20 };
+    banner(g, '湯気がもくもく！', `${zn.name}が湯気で見えにくい`);
+  }
+}
 function updateCustomers(g, dt) {
   const gr = grid(g);
   const dq = deskQueue(g), rq = regQueue(g);
@@ -747,6 +961,14 @@ function updateCustomers(g, dt) {
         break;
       }
       case 'pay': c.bub = '💳'; break;
+      case 'toRant': { // 受付の横まで詰め寄る
+        const d = stationsOf(g, 'desk')[0]; const tx = d.x + 2.4, tz = d.z + 1.4;
+        if (!c.path) c.path = pathToPoint(g, c, tx, tz) || [{ x: tx, z: tz }];
+        c.bub = '💢';
+        if (followPath(c, dt, speed * 1.35) || c.path.length === 0) { c.st = 'rant'; c.ry = Math.PI; fx(g, c.x, c.z, '責任者を呼べ！', '#d2614a'); for (const p of g.players) p.expr = { k: 'surprised', t: 1.4 }; g.rep = clamp(g.rep - 0.02, 0.5, 5); }
+        break;
+      }
+      case 'rant': c.bub = '💢'; c.rantT -= dt; c.ry = Math.PI + Math.sin(g.time * 14) * 0.25; if (c.rantT <= 0) { c.st = 'leave'; c.path = null; } break;
       case 'leave': {
         const ep = exitPoint(c);
         if (!c.path) c.path = pathToPoint(g, c, ep.x, ep.z) || [{ x: ep.x, z: ep.z }];
@@ -792,11 +1014,13 @@ function payCustomer(g, c, actor) {
   const lv = PRICE_LEVELS[g.priceLevel];
   if (lv.sat) addMod(c, lv.sat, lv.sat > 0 ? 'お手頃価格' : '料金が高い');
   const sat = clamp(Math.round(c.sat), 0, 100);
-  const price = Math.round(course.price * lv.mult / 100) * 100;
+  const night = timeOfDay(g).k === 'night';
+  const price = Math.round(course.price * lv.mult * (night ? NIGHT_MULT : 1) / 100) * 100;
   const def = CTYPES[c.type];
   let tip = sat > 60 ? Math.round(price * def.tip * (sat - 60) / 40 / 100) * 100 : 0;
   if (c.type === 'vip' && sat > 75) tip += 5000;
   const total = price + tip;
+  { const ps = pstat(g, actor); if (ps) ps.sales += total; }
   g.cash += total; g.sales += total; g.totals.sales += total;
   g.stats.served++; g.totals.served++;
   g.stats.sats.push(sat); if (g.stats.sats.length > 40) g.stats.sats.shift();
@@ -804,7 +1028,7 @@ function payCustomer(g, c, actor) {
   if (sat >= 55) g.regulars = Math.min(12, g.regulars + (sat - 40) / 100);
   const face = sat >= 85 ? '😍' : sat >= 65 ? '😊' : sat >= 45 ? '😐' : '😠';
   c.bubLeave = face;
-  fx(g, c.x, c.z, '+' + yen(total) + (tip ? ' (チップ' + yen(tip) + ')' : ''), '#ffe066');
+  fx(g, c.x, c.z, (night ? '🌙' : '') + '+' + yen(total) + (tip ? ' (チップ' + yen(tip) + ')' : ''), '#ffe066');
   const worst = c.mods.filter(m => m[0] < 0).sort((a, b) => a[0] - b[0])[0];
   const best = c.mods.filter(m => m[0] > 0).sort((a, b) => b[0] - a[0])[0];
   const why = sat >= 65 && best ? `「${best[1]}」` : worst ? `「${worst[1]}」` : '';
@@ -872,7 +1096,8 @@ function cands(g, a) {
       case 'register': if (!c) { const f = regFront(g); if (f && f.st === 'qreg') add('checkout', 1.3, 8); } break;
       case 'pc':
         if (!c && g.inbox.length) add('confirm', 1.2, 7);
-        else if (!c && a.key[0] === 's' && needOrder(g)) add('order', 1.0, 5);
+        else if (!c && needOrder(g)) add('order', 1.0, 5);
+        else if (!c && needTowelOrder(g)) add('ordertowel', 1.0, 5);
         break;
       case 'bed': {
         if (!c && st.st === 'dirty') add('bedclean', 2.0, 7);
@@ -911,7 +1136,7 @@ function cands(g, a) {
     }
     for (const sp of g.spots) {
       const d = Math.hypot(sp.x - ax, sp.z - az);
-      if (d < 0.9) out.push({ tk: 'x' + sp.id, k: sp.t === 'leak' ? 'fix' : 'mop', need: sp.t === 'leak' ? 3.0 : sp.t === 'puddle' ? 1.4 : 1.1, pri: sp.t === 'leak' ? 7 : 4, d, sp });
+      if (d < 0.9) out.push({ tk: 'x' + sp.id, k: sp.t === 'leak' ? 'fix' : 'mop', need: sp.t === 'leak' ? 3.0 : sp.t === 'puddle' || sp.t === 'foam' || sp.t === 'wet' ? 1.4 : 1.1, pri: sp.t === 'leak' ? 7 : 4, d, sp });
     }
     for (const it of g.items) {
       const d = Math.hypot(it.x - ax, it.z - az);
@@ -926,6 +1151,10 @@ function cands(g, a) {
     }
   }
   return out;
+}
+function needTowelOrder(g) {
+  const tw = g.stations.filter(s => s.type === 'shelf').reduce((a, s) => a + (s.n || 0), 0);
+  return tw < 3 && !g.deliveries.some(d => d.k === 'towel') && !g.items.some(i => i.t === 'towel' && i.n >= 3) && g.cash >= TOWEL_ORDER.price && g.phase !== 'result';
 }
 function needOrder(g) {
   return supplyTotal(g) < 4 && !g.deliveries.length && !g.items.some(i => i.t === 'box') && g.cash >= 3000 && g.phase !== 'result';
@@ -954,7 +1183,42 @@ function bestCand(g, a, list) {
 }
 function carryCap(t) { return t === 'towel' ? 4 : (t === 'dirty' || t === 'wet') ? 6 : 1; }
 
+// ---- その日の働きぶり（MVP・称号用）
+const WORK_CAT = { order: 'desk', ordertowel: 'desk', start: 'ther', care: 'ther', checkin: 'desk', checkout: 'desk', lead: 'desk', answer: 'desk', confirm: 'desk', calm: 'calm',
+  towel: 'towel', take: 'towel', deposit: 'towel', load: 'towel', unload: 'towel', bedclean: 'towel',
+  bathclean: 'clean', mop: 'clean', fix: 'clean', repair: 'clean', trash: 'clean', dump: 'clean', restock: 'clean', pick: 'clean', enter: 'drive' };
+function pstat(g, a) {
+  if (!a || !a.key || a.key[0] !== 'p') return null;
+  g.pstats = g.pstats || {};
+  return g.pstats[a.slot] || (g.pstats[a.slot] = { ther: 0, desk: 0, calm: 0, towel: 0, clean: 0, drive: 0, sales: 0 });
+}
 function applyCand(g, a, cd) {
+  const r = applyCand0(g, a, cd);
+  if (r !== false) { const ps = pstat(g, a), cat = WORK_CAT[cd.k]; if (ps && cat) ps[cat]++; }
+  return r;
+}
+const TITLES = { ther: 'ゴッドハンド', desk: '受付の顔', calm: 'クレーム処理係', towel: 'タオル運びの鬼', clean: 'お掃除番長', drive: '送迎ドライバー', sales: '売上王' };
+function dayAwards(g) {
+  const ps = g.pstats || {};
+  const list = g.players.filter(p => ps[p.slot] || p.conn).map(p => {
+    const s = Object.assign({ ther: 0, desk: 0, calm: 0, towel: 0, clean: 0, drive: 0, sales: 0 }, ps[p.slot] || {});
+    const score = Math.round(s.sales / 1000 + s.ther * 4 + s.desk * 1.5 + s.calm * 3 + s.towel + s.clean * 1.5 + s.drive * 2);
+    return { slot: p.slot, name: p.name, char: p.char, s, score, title: '' };
+  });
+  // 称号：その人が「みんなの中で一番得意だった項目」から、強い順に重ならないよう配る
+  const cats = ['sales', 'ther', 'calm', 'desk', 'towel', 'clean', 'drive'];
+  const mx = {}; for (const c of cats) mx[c] = Math.max(0, ...list.map(x => x.s[c]));
+  const cand = [];
+  for (const x of list) for (const c of cats) if (x.s[c] > 0 && (c !== 'calm' || x.s.calm >= 2)) cand.push({ x, c, v: x.s[c] / mx[c] + (x.s[c] === mx[c] ? 1 : 0) });
+  cand.sort((a, b) => b.v - a.v);
+  const usedC = new Set();
+  for (const k of cand) if (!k.x.title && !usedC.has(k.c)) { k.x.title = TITLES[k.c]; usedC.add(k.c); }
+  for (const x of list) if (!x.title) x.title = x.score > 0 ? 'なんでも屋' : '見習い';
+  list.sort((a, b) => b.score - a.score);
+  if (list.length && list[0].score > 0) list[0].mvp = true;
+  return list;
+}
+function applyCand0(g, a, cd) {
   const st = cd.st;
   switch (cd.k) {
     case 'grab': {
@@ -987,6 +1251,7 @@ function applyCand(g, a, cd) {
       break;
     }
     case 'order': if (needOrder(g)) command(g, -1, { c: 'order' }); break;
+    case 'ordertowel': if (needTowelOrder(g)) command(g, -1, { c: 'order', kind: 'towel' }); break;
     case 'calm': {
       const f = deskFront(g);
       if (f) { f.st = 'qdesk'; f.calmed = true; f.pat = Math.max(f.pat, 0.6); addMod(f, 8, '丁寧に対応してくれた'); fx(g, f.x, f.z, 'なだめた!', '#9be7ff'); }
@@ -1165,7 +1430,7 @@ function tickAction(g, a, dt, start, onlyTk) {
 }
 function actorMul(a, k) {
   const sk = staffSkill(a, k);
-  return 1 / (0.55 + sk * 0.15);
+  return 1 / (0.55 + sk * 0.15) * (curG && curG.blackout > 0 ? 1.3 : 1);
 }
 
 // ---------------------------------------------------------------- 置く/捨てる/配置
@@ -1196,9 +1461,16 @@ function canPlace(g, type, x, z, rot) {
     const pl = g.players.concat(g.staff).concat(g.customers);
     if (pl.some(o => !o.absent && Math.floor(o.x) === tx && Math.floor(o.z) === tz)) return false;
   }
-  // 連結チェック: 入口から全設備・全ドアに到達できるか
+  // 連結チェック: 置いたことで「新しく」行けなくなる設備・ドアが無いか（元から行けない所は問わない）
+  const before = unreachable(g, gr, null);
+  const after = unreachable(g, gr, { type, x, z, rot });
+  for (const k of after) if (!before.has(k)) return false;
+  return true;
+}
+// 入口から行けない設備・ドアの一覧（extra: 仮に置く設備）
+function unreachable(g, gr, extra) {
   const occ = new Int32Array(gr.occ);
-  for (let tz = z; tz < z + h; tz++) for (let tx = x; tx < x + w; tx++) occ[idx(tx, tz)] = -1;
+  if (extra) { const d = ST[extra.type]; const w = extra.rot ? d.h : d.w, h = extra.rot ? d.w : d.h; for (let tz = extra.z; tz < extra.z + h; tz++) for (let tx = extra.x; tx < extra.x + w; tx++) occ[idx(tx, tz)] = -1; }
   const seen = new Uint8Array(W * H);
   const q = [idx(15, 18)]; seen[q[0]] = 1;
   const ok = (i) => gr.t[i] > 0 && gr.t[i] !== 3 && occ[i] === 0;
@@ -1209,8 +1481,9 @@ function canPlace(g, type, x, z, rot) {
       const ni = idx(nx, nz); if (seen[ni] || !ok(ni)) continue; seen[ni] = 1; q.push(ni);
     }
   }
-  for (let i = 0; i < W * H; i++) if (gr.t[i] === 2 && !seen[i] && ((i / W) | 0) !== 19) return false;
-  const all = g.stations.concat([{ type, x, z, rot }]);
+  const out = new Set();
+  for (let i = 0; i < W * H; i++) if (gr.t[i] === 2 && !seen[i] && ((i / W) | 0) !== 19) out.add('d' + i);
+  const all = extra ? g.stations.concat([Object.assign({ id: 'new' }, extra)]) : g.stations;
   for (const st of all) {
     const f = fpOf(st); let reach = false;
     for (let tz = st.z - 1; tz <= st.z + f.h && !reach; tz++) for (let tx = st.x - 1; tx <= st.x + f.w && !reach; tx++) {
@@ -1220,9 +1493,33 @@ function canPlace(g, type, x, z, rot) {
       if (inside || diag) continue;
       if (seen[idx(tx, tz)]) reach = true;
     }
-    if (!reach) return false;
+    if (!reach) out.add('s' + st.id);
   }
-  return true;
+  return out;
+}
+// 増設で開いたドアの前をふさぐ家具を、近くの空いている場所へ移動（無理なら売却扱いで返金）
+function clearDoorways(g, stage) {
+  for (const d of DOORS) {
+    if (d[2] !== stage) continue;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const tx = d[0] + dx, tz = d[1] + dz;
+      const st = g.stations.find(s => { const f = fpOf(s); return tx >= s.x && tx < s.x + f.w && tz >= s.z && tz < s.z + f.h; });
+      if (!st || !ST[st.type].move) continue;
+      g.stations = g.stations.filter(s => s !== st); g.layoutVer++;
+      let spot = null;
+      const zi = zoneAt(st.x, st.z);
+      const zonesTry = (zi >= 0 ? [ZONES[zi]] : []).concat(ZONES.filter(z => z.stage <= g.stage && z.kind !== 'corr'));
+      for (const zn of zonesTry) {
+        for (let z = zn.z0; z <= zn.z1 && !spot; z++) for (let x = zn.x0; x <= zn.x1 && !spot; x++) {
+          if (Math.abs(x - d[0]) + Math.abs(z - d[1]) <= 1) continue;
+          if (canPlace(g, st.type, x, z, st.rot)) spot = { x, z };
+        }
+        if (spot) break;
+      }
+      if (spot) { st.x = spot.x; st.z = spot.z; g.stations.push(st); g.layoutVer++; log(g, `🪑 新しい通路の前にあった${ST[st.type].name}を移動しました`, 'info'); }
+      else { g.cash += ST[st.type].price || 0; log(g, `🪑 通路をふさぐ${ST[st.type].name}を片付けました（返金）`, 'info'); }
+    }
+  }
 }
 function tryPlace(g, a) {
   if (a.place) {
@@ -1268,6 +1565,52 @@ function doDrop(g, a) {
   g.items.push({ id: nid(g), t: c.t, n: c.n || 1, x: a.x + Math.sin(a.ry) * 0.4, z: a.z + Math.cos(a.ry) * 0.4 });
   a.carry = null;
 }
+// ---- 投げる：まっすぐ飛ばして、壁・家具に当たったらその手前に落ちる
+// 当たった設備が受け取れる物（かご←汚れタオル、棚←タオル、ゴミ置き場←ゴミ など）なら、そのまま入る
+const THROWABLE = new Set(['towel', 'dirty', 'wet', 'trash', 'box']);
+const CATCH_KINDS = new Set(['deposit', 'load', 'dump', 'restock', 'towel']);
+function stationAtPoint(g, x, z) {
+  return g.stations.find(st => { const f = fpOf(st); return x >= st.x && x < st.x + f.w && z >= st.z && z < st.z + f.h; }) || null;
+}
+function throwPlan(g, a, dx, dz, pw) {
+  const l = Math.hypot(dx, dz); if (!a || !a.carry || !THROWABLE.has(a.carry.t) || l < 1e-6) return null;
+  dx /= l; dz /= l;
+  const gr = grid(g), maxD = 1 + Math.max(0, Math.min(1, pw)) * 6;
+  let px = a.x, pz = a.z, hit = null;
+  for (let d = 0.25; d <= maxD + 1e-6; d += 0.08) {
+    const x = a.x + dx * d, z = a.z + dz * d;
+    if (!walkable(gr, Math.floor(x), Math.floor(z))) { const st = stationAtPoint(g, x, z); if (st && st.type === 'counter') continue; hit = st; break; }
+    px = x; pz = z;
+  }
+  let accept = null;
+  if (hit) {
+    const fake = { key: a.key, slot: a.slot, x: px, z: pz, carry: Object.assign({}, a.carry), car: 0, mv: false, skill: a.skill };
+    const cd = cands(g, fake).find(c => c.tk === 's' + hit.id && CATCH_KINDS.has(c.k));
+    if (cd) accept = cd.k;
+  }
+  return { x0: a.x, z0: a.z, x: px, z: pz, st: hit, accept };
+}
+function doThrow(g, a, dx, dz, pw) {
+  const plan = throwPlan(g, a, dx, dz, pw);
+  if (!plan) { doDrop(g, a); return; }
+  const c = a.carry;
+  let left = Object.assign({}, c), into = false;
+  if (plan.st && plan.accept) {
+    const fake = { key: a.key, slot: a.slot, x: plan.x, z: plan.z, carry: left, car: 0, mv: false, skill: a.skill };
+    for (let i = 0; i < 20 && fake.carry; i++) {
+      const cd = cands(g, fake).find(k => k.tk === 's' + plan.st.id && CATCH_KINDS.has(k.k));
+      if (!cd || applyCand(g, fake, cd) === false) break;
+    }
+    left = fake.carry; into = !left || (left.n || 1) < (c.n || 1);
+  }
+  const f = plan.st && into ? fpOf(plan.st) : null;
+  const tx = f ? plan.st.x + f.w / 2 : plan.x, tz = f ? plan.st.z + f.h / 2 : plan.z;
+  g.throws = (g.throws || []).filter(t => g.time - t.at < 2);
+  g.throws.push({ id: nid(g), t: c.t, n: c.n || 1, x0: plan.x0, z0: plan.z0, x1: tx, z1: tz, at: g.time, into });
+  if (left && g.items.length <= 30) g.items.push({ id: nid(g), t: left.t, n: left.n || 1, x: plan.x, z: plan.z, fly: g.time });
+  a.carry = null; a.act = null;
+  if (into) fx(g, tx, tz, 'ナイスシュート！', '#8dba9b');
+}
 function exitCar(g, a) {
   const car = g.cars.find(k => k.id === a.car);
   a.car = 0;
@@ -1291,6 +1634,23 @@ function exitCar(g, a) {
 }
 
 // ---------------------------------------------------------------- 入力・プレイヤー
+const DASH = { t: 0.2, cd: 0.6, mul: 2.7 };
+function isSlippery(g, x, z) { return g.spots.some(s => (s.t === 'puddle' || s.t === 'foam' || s.t === 'wet') && Math.hypot(s.x - x, s.z - z) < 0.62); }
+// 歩く1ステップ。o.vx/o.vz に速度を持ち、滑る床では慣性が強くなる。dashT>0 の間は速い
+function walkStep(g, gr, o, mx, mz, dt) {
+  const ml = Math.hypot(mx, mz);
+  let tx = 0, tz = 0;
+  if (ml > 0.1) { tx = mx / Math.max(1, ml); tz = mz / Math.max(1, ml); }
+  if ((o.dashT || 0) > 0) { if (ml <= 0.1) { tx = Math.sin(o.ry || 0); tz = Math.cos(o.ry || 0); } }
+  const slip = isSlippery(g, o.x, o.z);
+  const sp = P_SPEED * ((o.dashT || 0) > 0 ? DASH.mul : 1) * (slip ? 1.1 : 1);
+  const k = slip ? Math.min(1, dt * 2.2) : 1; // 滑る床はゆっくりしか向きが変わらない
+  o.vx = (o.vx || 0) + (tx * sp - (o.vx || 0)) * k; o.vz = (o.vz || 0) + (tz * sp - (o.vz || 0)) * k;
+  if (Math.hypot(o.vx, o.vz) < 0.05) { o.vx = 0; o.vz = 0; return false; }
+  moveWithCollision(gr, o, o.vx * dt, o.vz * dt, 0.27);
+  if (ml > 0.1) o.ry = Math.atan2(mx, mz);
+  return true;
+}
 function applyPlayer(g, p, inp, dt) {
   p.moving = false;
   if (p.expr) { p.expr.t -= dt; if (p.expr.t <= 0) p.expr = null; }
@@ -1302,7 +1662,6 @@ function applyPlayer(g, p, inp, dt) {
   // 移動
   const mx = clamp(inp.mx || 0, -1, 1), mz = clamp(inp.mz || 0, -1, 1);
   const ml = Math.hypot(mx, mz);
-  const slow = g.spots.some(s => s.t === 'puddle' && Math.hypot(s.x - p.x, s.z - p.z) < 0.6) ? 0.55 : 1;
   if (car) {
     if (car.broken) { /* 動かない */ }
     else if (inp.x != null && inp.z != null) {
@@ -1322,11 +1681,23 @@ function applyPlayer(g, p, inp, dt) {
     else if (d >= 2.5) { /* 大きすぎるズレは無視(サーバー位置に戻る) */ }
     if (inp.ry != null) p.ry = inp.ry;
     p.moving = ml > 0.1;
-  } else if (ml > 0.1) {
-    const sp = P_SPEED * slow;
-    moveWithCollision(gr, p, mx / Math.max(1, ml) * sp * dt, mz / Math.max(1, ml) * sp * dt, 0.27);
-    p.ry = Math.atan2(mx, mz); p.moving = true;
+  } else {
+    p.moving = walkStep(g, gr, p, mx, mz, dt);
   }
+  // ダッシュ（ボタンを押した瞬間）
+  const ds = inp.ds || 0;
+  if (p._ds !== undefined && ds !== p._ds && (p.dashCD || 0) <= 0 && !p.car) { p.dashT = DASH.t; p.dashCD = DASH.cd; p.dashN = (p.dashN || 0) + 1; }
+  p._ds = ds;
+  if (p.dashT > 0) p.dashT -= dt; if (p.dashCD > 0) p.dashCD -= dt;
+  // 濡れた床で、物を持って走ると滑って落とす
+  if (!car && p.carry && THROWABLE.has(p.carry.t) && p.moving && isSlippery(g, p.x, p.z)) {
+    p._slipT = (p._slipT || 0) + dt;
+    if (p._slipT > 0.5 && Math.random() < dt * 0.9) {
+      p._slipT = 0; const c = p.carry; p.carry = null; p.act = null;
+      if (g.items.length <= 30) g.items.push({ id: nid(g), t: c.t, n: c.n || 1, x: p.x + Math.sin(p.ry) * 0.6, z: p.z + Math.cos(p.ry) * 0.6 });
+      fx(g, p.x, p.z, 'つるっ！', '#7fb3d1'); p.expr = { k: 'surprised', t: 1.2 }; g.sfxEv = (g.sfxEv || 0) + 1;
+    }
+  } else p._slipT = 0;
   if (!car && blockedCircle(gr, p.x, p.z, 0.27)) { p._stuckT = (p._stuckT || 0) + dt; if (p._stuckT > 0.6) { unstuck(g, p); p._stuckT = 0; } } else p._stuckT = 0;
   // ボタン
   const an = inp.an || 0, dn = inp.dn || 0;
@@ -1638,22 +2009,28 @@ function updateStations(g, dt) {
 // ---------------------------------------------------------------- 営業: 来店・電話・イベント
 function updateBusiness(g, dt) {
   if (g.phase === 'open') {
-    g.clock += dt * CLOCK_RATE;
+    g.clock += dt * rateOf(g);
+    const tod = timeOfDay(g).k;
+    if (g.tod !== tod) {
+      if (tod === 'evening') banner(g, '夕方になりました', 'これから お客さんが増えてくる。タオルと備品を補充しておこう', 'good');
+      if (tod === 'night') banner(g, '夜の部スタート', '19時からはナイト料金（+15%）。ピークタイムを乗り切ろう！', 'good');
+      g.tod = tod;
+    }
     // 飛び込み客
     if (g.clock < LAST_ENTRY) {
       const hour = OPEN_HOUR + g.clock / 60;
-      const tod = hour < 16 ? 0.8 : hour < 19 ? 1.05 : hour < 23 ? 1.35 : 0.7;
+      const tod = hour < 16 ? 0.8 : hour < 19 ? 1.05 : hour < 24 ? 1.35 : 0.8;
       const beds = bedCount(g);
       const repF = 0.45 + g.rep * 0.22;
-      const lam = 0.5 * Math.pow(beds, 0.85) * repF * PRICE_LEVELS[g.priceLevel].demand * tod * (1 + (g.stage - 1) * 0.12);
+      const lam = 0.5 * Math.pow(beds, 0.85) * repF * PRICE_LEVELS[g.priceLevel].demand * tod * (1 + (g.stage - 1) * 0.12) * party(g).crowd;
       const crowd = g.customers.filter(c => ['enter', 'qdesk', 'wait', 'toWait'].includes(c.st)).length;
-      const cap = 3 + beds * 2;
-      const rate = lam / 60 * CLOCK_RATE * (crowd > cap ? 0.3 : 1);
+      const cap = Math.round((3 + beds * 2) * Math.sqrt(party(g).crowd));
+      const rate = lam / 60 * rateOf(g) * (crowd > cap ? 0.3 : 1);
       if (Math.random() < rate * dt) spawnCustomer(g, {});
       // 電話
-      const callRate = (0.35 + g.stage * 0.15) / 60 * CLOCK_RATE;
+      const callRate = (0.35 + g.stage * 0.15) / 60 * rateOf(g) * party(g).call;
       if (Math.random() < callRate * dt && g.calls.length < 2) g.calls.push({ id: nid(g), ttl: 13 });
-      const netRate = (0.25 + g.stage * 0.12) / 60 * CLOCK_RATE;
+      const netRate = (0.25 + g.stage * 0.12) / 60 * rateOf(g) * party(g).call;
       if (Math.random() < netRate * dt && g.inbox.length < 5) g.inbox.push({ id: nid(g), ttl: 45, time: Math.min(LAST_ENTRY, g.clock + rnd(60, 220)) });
     }
     // 予約客の来店
@@ -1714,7 +2091,10 @@ function updateBusiness(g, dt) {
   const arrived = g.deliveries.filter(d => d.t <= 0);
   if (arrived.length) {
     g.deliveries = g.deliveries.filter(d => d.t > 0);
-    for (const d of arrived) { g.items.push({ id: nid(g), t: 'box', n: 1, x: 16.2 + Math.random() * 0.6, z: 18.3 }); log(g, '📦 備品が届いた！入口から備品棚へ運ぼう', 'warn'); }
+    for (const d of arrived) {
+      if (d.k === 'towel') { g.items.push({ id: nid(g), t: 'towel', n: TOWEL_ORDER.n, x: 16.2 + Math.random() * 0.6, z: 18.3 }); log(g, `📦 タオル${TOWEL_ORDER.n}枚が届いた！入口からタオル棚へ運ぼう`, 'warn'); }
+      else { g.items.push({ id: nid(g), t: 'box', n: 1, x: 16.2 + Math.random() * 0.6, z: 18.3 }); log(g, '📦 備品が届いた！入口から備品棚へ運ぼう', 'warn'); }
+    }
   }
   if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
 }
@@ -1722,7 +2102,7 @@ function spawnDirt(g) {
   if (g.spots.filter(s => s.t === 'dirt').length >= 10) return;
   const gr = grid(g);
   for (let k = 0; k < 10; k++) {
-    const zn = pick(ZONES.filter(z => z.stage <= g.stage && ['lobby', 'corr', 'wait', 'lounge', 'bath', 'treat'].includes(z.kind)));
+    const zn = pick(zonesOf(g).filter(z => z.stage <= g.stage && ['lobby', 'corr', 'wait', 'lounge', 'bath', 'treat'].includes(z.kind)));
     const x = rndi(zn.x0, zn.x1), z = rndi(zn.z0, zn.z1);
     if (!walkable(gr, x, z)) continue;
     if (g.spots.some(o => Math.floor(o.x) === x && Math.floor(o.z) === z)) continue;
@@ -1745,6 +2125,7 @@ function randomEvent(g) {
     ['rush', 3], ['late', presentStaff.length ? 2 : 0], ['washer', washers.length ? 2 : 0],
     ['leak', g.spots.some(s => s.t === 'leak') ? 0 : 2], ['vip', 1.6], ['supply', supplyTotal(g) > 3 ? 1.6 : 0],
     ['noshow', booked.length ? 1.6 : 0], ['car', goodCars.length ? 1.2 : 0], ['review', g.stats.sats.length >= 3 ? 2 : 0],
+    ['blackout', g.blackout ? 0 : 1.2], ['steam', g.steam ? 0 : 1.2],
   ]);
   switch (ev) {
     case 'rush':
@@ -1761,13 +2142,15 @@ function randomEvent(g) {
     }
     case 'washer': {
       const m = pick(washers); m.prev = m.st; m.st = 'broken';
-      banner(g, `${ST[m.type].name}の故障`, '近くで長押しして修理しよう');
+      const gr2 = grid(g);
+      for (const [dx, dz] of [[0.5, 1.5], [-0.5, 1.4], [1.5, 1.2], [0.6, 2.3]]) { const x = m.x + dx, z = m.z + dz; if (walkable(gr2, Math.floor(x), Math.floor(z))) g.spots.push({ id: nid(g), t: 'foam', x, z }); }
+      banner(g, `${ST[m.type].name}が泡を噴いた！`, '修理して、泡を拭き取ろう（泡の上は滑る）');
       break;
     }
     case 'leak': {
       const gr = grid(g);
       for (let k = 0; k < 20; k++) {
-        const zn = pick(ZONES.filter(z => z.stage <= g.stage && ['corr', 'bath', 'lobby', 'back', 'laundry'].includes(z.kind)));
+        const zn = pick(zonesOf(g).filter(z => z.stage <= g.stage && ['corr', 'bath', 'lobby', 'back', 'laundry'].includes(z.kind)));
         const x = rndi(zn.x0, zn.x1), z = rndi(zn.z0, zn.z1);
         if (!walkable(gr, x, z)) continue;
         g.spots.push({ id: nid(g), t: 'leak', x: x + 0.5, z: z + 0.5, t2: 2 });
@@ -1776,8 +2159,10 @@ function randomEvent(g) {
       }
       break;
     }
+    case 'blackout': triggerGimmick(g, 'blackout'); break;
+    case 'steam': triggerGimmick(g, 'steam'); break;
     case 'vip':
-      if (g.clock < LAST_ENTRY) { spawnCustomer(g, { type: 'vip' }); banner(g, 'VIP客が来店！', '大口のお客様。待たせず最高のサービスを', 'good'); }
+      if (g.clock < LAST_ENTRY) { spawnCustomer(g, { type: 'vip' }); banner(g, 'VIP客が来店！', '大口のお客様。待たせず最高のサービスを', 'gold'); }
       break;
     case 'supply':
       for (const s of g.stations) if (s.type === 'supply') s.n = Math.floor(s.n / 3);
@@ -1804,7 +2189,7 @@ function randomEvent(g) {
   }
 }
 function startClosing(g) {
-  g.phase = 'closing'; g.closeT = 60; g.calls = []; g.inbox = [];
+  g.phase = 'closing'; g.closeT = g.challenge ? 20 : 60; g.calls = []; g.inbox = [];
   for (const r of g.reservations) if (r.status === 'booked') r.status = 'cancel';
   for (const c of g.customers) {
     if (['enter', 'qdesk', 'wait', 'toWait', 'complain', 'toShower', 'shower', 'toilet', 'toToilet', 'pwait', 'checkin'].includes(c.st)) {
@@ -1827,8 +2212,9 @@ function endDay(g) {
   const rent = STAGES[g.stage].rent;
   const util = 1000 + bedCount(g) * 600 + stationsOf(g, 'washer').length * 400 + stationsOf(g, 'dryer').length * 400;
   const daily = { '給与': salary, '設備維持費': upkeep, '家賃': rent, '水道光熱費': util };
-  for (const k in daily) addExpense(g, k, daily[k]);
-  const stars = g.sales >= g.goal * 1.8 ? 3 : g.sales >= g.goal * 1.35 ? 2 : g.sales >= g.goal ? 1 : 0;
+  if (!g.challenge) for (const k in daily) if (daily[k] > 0) addExpense(g, k, daily[k]);
+  const stars = g.challenge ? (g.sales >= g.goal ? 3 : g.sales >= g.goal * 0.7 ? 2 : g.sales >= g.goal * 0.4 ? 1 : 0)
+    : g.sales >= g.goal * 1.8 ? 3 : g.sales >= g.goal * 1.35 ? 2 : g.sales >= g.goal ? 1 : 0;
   if (stars === 0) g.rep = clamp(g.rep - 0.1, 0.5, 5);
   if (g.cash < 0) { g.rep = clamp(g.rep - 0.15, 0.5, 5); }
   g.totals.days++;
@@ -1837,6 +2223,7 @@ function endDay(g) {
     profit: g.sales - g.exp, cash: g.cash, served: g.stats.served, lost: g.stats.lost,
     visitors: g.stats.visitors, complaints: g.stats.complaints, rep: g.rep,
     avgSat: g.stats.sats.length ? Math.round(g.stats.sats.reduce((a, b) => a + b, 0) / g.stats.sats.length) : 0,
+    awards: dayAwards(g), challenge: !!g.challenge, gimmicks: g.gimmicks || null,
   };
   g.phase = 'result';
   log(g, `📊 ${g.day}日目終了 売上${yen(g.sales)} / 目標${yen(g.goal)}`, stars ? 'good' : 'bad');
@@ -1845,6 +2232,12 @@ function nextDay(g) {
   if (g.phase !== 'result') return;
   g.day++;
   g.customers = [];
+  // 朝はきれいな状態から（床の汚れ・水たまり・泡は片付け済み、ベッドとお風呂も掃除済み）
+  g.spots = g.spots.filter(sp => sp.t === 'leak');
+  for (const st of g.stations) {
+    if (st.type === 'bed' && st.st === 'dirty') st.st = 'notowel';
+    if (st.type === 'shower' || st.type === 'toilet') st.clean = 100;
+  }
   newDayInit(g);
   log(g, `☀️ ${g.day}日目の開店準備。目標 ${yen(g.goal)}`, 'info');
 }
@@ -1853,11 +2246,25 @@ function nextDay(g) {
 function command(g, slot, cmd) {
   const p = g.players.find(x => x.slot === slot);
   if (!cmd || !cmd.c) return null;
+  // 経営メニューは開店前と閉店後だけ（営業中は体を動かす。発注はPCで）。挑戦モードは店をいじれない
+  const MGMT = ['buy', 'mv', 'sell', 'price', 'expand'];
+  if (MGMT.includes(cmd.c) && (g.challenge || g.phase === 'open' || g.phase === 'closing')) return g.challenge ? '挑戦モードでは店の模様替えはできません' : '営業中は経営メニューは使えません';
+  if (cmd.c === 'order' && slot >= 0 && (g.phase === 'open' || g.phase === 'closing')) return '営業中の発注は受付のPCでどうぞ';
   switch (cmd.c) {
     case 'start':
-      if (g.phase === 'prep') { g.phase = 'open'; log(g, '🔔 営業開始！', 'good'); }
+      openShop(g);
       return null;
-    case 'next': nextDay(g); return null;
+    case 'throw':
+      if (!p) return null;
+      if (p.car || p.place || !p.carry || !THROWABLE.has(p.carry.t)) { doDrop(g, p); return null; }
+      doThrow(g, p, +cmd.dx || 0, +cmd.dz || 0, +cmd.p || 0);
+      return null;
+    case 'ready':
+      if (g.phase !== 'prep' || !p) return null;
+      p.ready = !p.ready;
+      checkReady(g);
+      return null;
+    case 'next': if (g.challenge) { if (g.phase === 'result') resetChallenge(g); return null; } nextDay(g); return null;
     case 'buy': {
       if (!p) return null;
       if (cmd.type === 'car') {
@@ -1894,16 +2301,24 @@ function command(g, slot, cmd) {
       log(g, `${d.name}を売却 (+${yen(back)})`, 'info');
       return null;
     }
-    case 'hire': return hire(g, cmd.i);
-    case 'fire': fire(g, cmd.id); return null;
+    case 'char': { // キャラを選ぶ（他の人が使っているキャラは選べない）
+      const v = Math.floor(+cmd.v);
+      if (!p || !(v >= 0 && v < 4)) return null;
+      if (g.players.some(o => o.slot !== slot && o.conn && o.char === v)) return `${CHARS[v].name}は他の人が使っています`;
+      setChar(g, p, v);
+      return null;
+    }
+    case 'hire': case 'fire': return 'このゲームにスタッフ雇用はありません（4人協力で回そう）';
     case 'role': { const s = g.staff.find(x => x.id === cmd.id); if (s && ROLES[cmd.role]) { s.role = cmd.role; s.job = null; } return null; }
     case 'price': if (PRICE_LEVELS[cmd.lv]) { g.priceLevel = cmd.lv; log(g, `💴 料金設定を「${PRICE_LEVELS[cmd.lv].name}」に変更`, 'info'); } return null;
     case 'order': {
-      if (g.cash < 3000) return 'お金が足りません';
+      const towel = cmd.kind === 'towel';
+      const price = towel ? TOWEL_ORDER.price : 3000;
+      if (g.cash < price) return 'お金が足りません';
       if (g.deliveries.length >= 3) return '配達待ちが多すぎます';
-      addExpense(g, '備品発注', 3000);
-      g.deliveries.push({ t: 12 });
-      log(g, '📦 備品を発注しました（約12秒後に入口へ）', 'info');
+      addExpense(g, towel ? 'タオル購入' : '備品発注', price);
+      g.deliveries.push({ t: 12, k: towel ? 'towel' : 'box' });
+      log(g, towel ? `📦 タオル${TOWEL_ORDER.n}枚を注文しました（約12秒後に入口へ）` : '📦 備品を発注しました（約12秒後に入口へ）', 'info');
       return null;
     }
     case 'expand': {
@@ -1915,8 +2330,10 @@ function command(g, slot, cmd) {
       g.stage = next; g.layoutVer++;
       if (next >= 3) g.bigDesk = true;
       if (next >= 4) g.luxLobby = true;
+      clearDoorways(g, next);
       addStageStations(g, next);
-      banner(g, `店舗拡張！ 第${next}段階「${S_.name}」`, S_.desc, 'good');
+      unstuckAll(g);
+      banner(g, `店舗拡張！ 第${next}段階「${S_.name}」`, S_.desc, 'gold');
       for (const pl of g.players) pl.expr = { k: 'happy', t: 2.5 };
       return null;
     }
@@ -1926,7 +2343,9 @@ function command(g, slot, cmd) {
 }
 
 // ---------------------------------------------------------------- メインステップ
+let curG = null;
 function step(g, dt, inputs) {
+  curG = g;
   dt = Math.min(dt, 0.1);
   g.time += dt;
   inputs = inputs || {};
@@ -1935,18 +2354,31 @@ function step(g, dt, inputs) {
     return;
   }
   for (const p of g.players) applyPlayer(g, p, inputs[p.slot], dt);
+  if (g.phase === 'prep') { updateGoal(g); if (g.players.some(p => p.ready)) checkReady(g); }
   updateBusiness(g, dt);
   updateStations(g, dt);
   updateCustomers(g, dt);
+  updateMishaps(g, dt);
   updateStaff(g, dt);
   updateCars(g, dt);
 }
 
 // ---------------------------------------------------------------- プレイヤー参加/退出
-function addPlayer(g, name) {
+// 使われていないキャラ（希望があれば優先）
+function freeChar(g, want, exceptSlot) {
+  const used = new Set(g.players.filter(p => p.slot !== exceptSlot && p.conn !== false).map(p => p.char));
+  if (want != null && want >= 0 && want < 4 && !used.has(want)) return want;
+  for (let c = 0; c < 4; c++) if (!used.has(c)) return c;
+  return want != null && want >= 0 && want < 4 ? want : 0;
+}
+function setChar(g, p, c) {
+  if (p.name === CHARS[p.char].name) p.name = CHARS[c].name;
+  p.char = c;
+}
+function addPlayer(g, name, want) {
   for (let s = 0; s < 4; s++) {
     if (!g.players.find(p => p.slot === s)) {
-      const p = makePlayer(s, name); g.players.push(p); g.players.sort((a, b) => a.slot - b.slot);
+      const p = makePlayer(s, name); setChar(g, p, freeChar(g, want, s)); g.players.push(p); g.players.sort((a, b) => a.slot - b.slot);
       return p;
     }
   }
@@ -1973,11 +2405,12 @@ function load(data) {
   const g = typeof data === 'string' ? JSON.parse(data) : data;
   if (!g || !g.stations || !g.players) throw new Error('セーブデータが壊れています');
   g._grid = null;
-  for (const p of g.players) { p.act = null; p._an = undefined; p._dn = undefined; if (p.carry && p.carry.t === 'guest') p.carry = null; }
+  for (const p of g.players) { if (p.name === 'ケイ') p.name = 'うる'; if (p.name === 'コウ') p.name = 'きょうや'; if (p.name === 'リク') p.name = 'りょうせい'; if (p.name === 'ジン') p.name = 'かいな'; p.act = null; p._an = undefined; p._dn = undefined; if (p.carry && p.carry.t === 'guest') p.carry = null; }
   for (const s of g.staff) { s.act = null; s.job = null; s.path = null; }
   for (const c of g.customers) c.path = null;
   // furnを持ったままのセーブ
   for (const p of g.players) if (p.carry && p.carry.t === 'furn') { g.stations.push(p.carry.s); p.carry = null; }
+  g.staff = []; g.candidates = []; // スタッフ機能は廃止（4人協力前提）
   g.layoutVer = (g.layoutVer || 1) + 1;
   g.fx = []; g.banner = null;
   return g;
@@ -1988,7 +2421,7 @@ const MSC = {
   PICKUP_POINTS, CAR_SPOTS, DAY_MIN, LAST_ENTRY, P_SPEED, RESERVED_TILES,
   createGame, step, command, addPlayer, setConnected, serialize, snapshot, load,
   buildGrid, grid, walkable, carWalkable, moveWithCollision, blockedCircle, fpOf, placementRect, canPlace,
-  cands, bestCand, supplyTotal, staffCap, bedCount, cleanliness, clockText, yen, actorByKey,
+  cands, bestCand, throwPlan, GIMMICKS, CH_LAYOUTS, SWAP_ROOMS, zonesOf, realLeft, rateOf, walkStep, DASH, isSlippery, TOWEL_ORDER, dayAwards, PARTY, partySize, freeChar, setChar, timeOfDay, NIGHT_MULT, supplyTotal, staffCap, bedCount, cleanliness, clockText, yen, actorByKey,
   stationsOf, deskQueue, zoneAt, idx,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = MSC;

@@ -146,18 +146,19 @@ function makeRoom(code, g) {
   return r;
 }
 function sendErr(c, m) { c.send({ t: 'err', m }); }
-function attach(c, r, name, token) {
+function attach(c, r, name, token, want) {
   const g = r.g;
   let slot = -1;
   if (token && r.tokens.has(token)) {
     const s = r.tokens.get(token);
     if (!r.conns.has(s)) slot = s;
   }
+  const resumed = slot >= 0;
   if (slot < 0) {
     // 空いている(切断中の)既存キャラ → 新規キャラ
     const free = g.players.find(p => !r.conns.has(p.slot) && ![...r.tokens.values()].includes(p.slot));
     const freeAny = g.players.find(p => !r.conns.has(p.slot));
-    if (g.players.length < 4) slot = MSC.addPlayer(g, name).slot;
+    if (g.players.length < 4) slot = MSC.addPlayer(g, name, want).slot;
     else if (free) slot = free.slot;
     else if (freeAny) slot = freeAny.slot;
   }
@@ -168,6 +169,7 @@ function attach(c, r, name, token) {
   c.room = r; c.slot = slot;
   r.conns.set(slot, c);
   const p = g.players.find(x => x.slot === slot);
+  if (want != null && !resumed) MSC.setChar(g, p, MSC.freeChar(g, +want, slot));
   if (name) p.name = String(name).slice(0, 8);
   MSC.setConnected(g, slot, true);
   r.inputs[slot] = null;
@@ -182,12 +184,12 @@ function handleMessage(c, raw) {
     case 'create': {
       if (r) return;
       let g;
-      if (m.save) {
+      if (false && m.save) { // マルチプレイは常に挑戦モード
         try { g = MSC.load(m.save); for (const p of g.players) p.conn = false; g.mode = 'online'; }
         catch (e) { sendErr(c, 'セーブデータを読み込めませんでした'); return; }
-      } else g = MSC.createGame({ players: 0, mode: 'online', starter: true });
+      } else g = MSC.createGame({ players: 0, mode: 'online', challenge: true });
       const room = makeRoom(newCode(), g);
-      attach(c, room, m.name, null);
+      attach(c, room, m.name, null, m.char);
       saveRoom(room);
       return;
     }
@@ -196,7 +198,7 @@ function handleMessage(c, raw) {
       const code = String(m.code || '').toUpperCase().trim();
       const room = rooms.get(code) || loadRoom(code);
       if (!room) { sendErr(c, 'ルームが見つかりません: ' + code); return; }
-      attach(c, room, m.name, m.token);
+      attach(c, room, m.name, m.token, m.char);
       return;
     }
     case 'in': if (r) r.inputs[c.slot] = m; return;
